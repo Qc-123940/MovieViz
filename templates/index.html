@@ -1,0 +1,914 @@
+<!DOCTYPE html>
+<html lang="zh">
+<head>
+    <meta charset="UTF-8">
+    <title>电影数据分析系统</title>
+    <!-- 依赖引入 -->
+    <script src="{{ url_for('static', filename='js/echarts.min.js') }}"></script>
+    <!-- ECharts图表库 -->
+    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.0.0/css/all.min.css">
+    <style>
+        :root {
+            /*CSS变量定义，用于主题色统一管理*/
+            --primary: #4361ee; /*主样式*/
+            --secondary: #3f37c9; /*副样式*/
+            --accent: #4cc9f0;
+            --light: #f8f9fa;
+            --dark: #212529;
+            --success: #4ade80;
+            --warning: #facc15;
+            --danger: #f87171;
+            --info: #60a5fa;
+            --card-bg: #ffffff;
+            --text-primary: #1e293b;
+            --text-secondary: #64748b;
+            --border-color: #e2e8f0;
+            --shadow: 0 4px 6px -1px rgba(0, 0, 0, 0.1), 0 2px 4px -1px rgba(0, 0, 0, 0.06);
+            --transition: all 0.3s ease;
+        }
+
+        /*全局重置*/
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+
+        /*页面主体样式*/
+        body {
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            margin: 0;
+            background: #f1f5f9;
+            color: var(--text-primary);
+            line-height: 1.6;
+        }
+
+        /*主容器*/
+        .container {
+            max-width: 1400px;
+            margin: 0 auto;
+            padding: 20px;
+        }
+
+        /*页面头部*/
+        header {
+            background: linear-gradient(135deg, var(--primary), var(--secondary));
+            color: white;
+            padding: 25px 0;
+            border-radius: 12px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            text-align: center;
+        }
+
+        /*主标题*/
+        header h1 {
+            font-size: 2.5rem;
+            font-weight: 700;
+            letter-spacing: 0.5px;
+            margin-bottom: 10px;
+        }
+
+        /*副标题*/
+        header p {
+            font-size: 1.1rem;
+            opacity: 0.9;
+            max-width: 700px;
+            margin: 0 auto;
+        }
+
+        /*导航栏*/
+        nav {
+            background: white;
+            border-radius: 12px;
+            padding: 15px;
+            margin-bottom: 30px;
+            box-shadow: var(--shadow);
+            display: flex;
+            justify-content: center;
+        }
+
+        /*导航链接*/
+        nav a {
+            margin: 0 20px;
+            text-decoration: none;
+            color: var(--primary);
+            font-weight: 600;
+            font-size: 1.1rem;
+            padding: 12px 25px;
+            border-radius: 30px;
+            transition: var(--transition);
+            display: flex;
+            align-items: center;
+        }
+
+        /*导航链接悬停效果*/
+        nav a:hover {
+            background-color: var(--primary);
+            color: white;
+        }
+
+        /*导航图标*/
+        nav a i {
+            margin-right: 10px;
+        }
+
+        /*二级标题*/
+        h2 {
+            color: var(--text-primary);
+            border-left: 4px solid var(--primary);
+            padding-left: 15px;
+            margin-top: 40px;
+            margin-bottom: 20px;
+            font-size: 1.6rem;
+            font-weight: 600;
+        }
+
+        /*图表容器*/
+        .chart-container {
+            width: 100%;
+            height: 500px;
+            margin: 20px auto 40px;
+            border-radius: 12px;
+            box-shadow: var(--shadow);
+            background: white;
+            padding: 15px;
+            transition: var(--transition);
+        }
+
+        /*图表容器悬停效果*/
+        .chart-container:hover {
+            transform: translateY(-5px);
+            box-shadow: 0 10px 25px -5px rgba(0, 0, 0, 0.1), 0 10px 10px -5px rgba(0, 0, 0, 0.04);
+        }
+
+        /*网格项*/
+        .grid-item {
+            background: white;
+            border-radius: 12px;
+            overflow: hidden;
+            box-shadow: var(--shadow);
+            margin-bottom: 30px;
+        }
+
+        /*网格项内的图表容器*/
+        .grid-item .chart-container {
+            margin: 0;
+            border-radius: 0;
+            box-shadow: none;
+            height: 500px;
+        }
+
+        /*词云区域*/
+        .wordcloud-section {
+            background: white;
+            border-radius: 12px;
+            padding: 30px;
+            margin: 40px 0;
+            box-shadow: var(--shadow);
+        }
+
+        /*电影选择器*/
+        .movie-selector {
+            display: flex;
+            flex-direction: column;
+            gap: 20px;
+            margin-bottom: 30px;
+        }
+
+         /*选择器标签*/
+        .selector-label {
+            font-weight: 600;
+            color: var(--text-primary);
+            font-size: 1.3rem;
+        }
+
+        /*电影下拉选择框*/
+        #movie-select {
+            padding: 14px;
+            font-size: 1.1rem;
+            border: 2px solid var(--border-color);
+            border-radius: 8px;
+            width: 100%;
+            max-width: 600px;
+            background-color: white;
+            transition: var(--transition);
+        }
+
+        /*选择框焦点状态*/
+        #movie-select:focus {
+            outline: none;
+            border-color: var(--primary);
+            box-shadow: 0 0 0 3px rgba(67, 97, 238, 0.2);
+        }
+
+        /*词云容器*/
+        .wc-container {
+            margin-top: 30px;
+            text-align: center;
+        }
+
+        /*词云标题*/
+        .wc-container h3 {
+            color: var(--text-primary);
+            margin-bottom: 25px;
+            font-size: 1.5rem;
+        }
+
+        /*词云图*/
+        .wc-image {
+            max-width: 100%;
+            border-radius: 10px;
+            box-shadow: var(--shadow);
+            margin: 0 auto;
+            display: block;
+        }
+
+        /*词云信息*/
+        .wc-info {
+            margin-top: 25px;
+            color: var(--text-secondary);
+            font-style: italic;
+            font-size: 1.1rem;
+        }
+
+        /*加载状态*/
+        .loading {
+            color: var(--text-secondary);
+            font-style: italic;
+            padding: 50px 0;
+            text-align: center;
+            font-size: 1.2rem;
+        }
+
+        /*占位符*/
+        .placeholder {
+            border: 2px dashed var(--border-color);
+            border-radius: 10px;
+            padding: 50px 30px;
+            background: #f8fafc;
+            text-align: center;
+        }
+
+        /*占位符标题*/
+        .placeholder h3 {
+            color: var(--text-primary);
+            margin-bottom: 20px;
+            font-size: 1.5rem;
+        }
+
+        /*占位符文字*/
+        .placeholder p {
+            color: var(--text-secondary);
+            margin: 15px 0;
+            font-size: 1.1rem;
+        }
+
+        /*页脚*/
+        footer {
+            text-align: center;
+            padding: 25px;
+            color: var(--text-secondary);
+            font-size: 1rem;
+            margin-top: 30px;
+            border-top: 1px solid var(--border-color);
+        }
+
+        /*移动端适配*/
+        @media (max-width: 768px) {
+            nav {
+                flex-direction: column;
+                align-items: center;
+            }
+
+            nav a {
+                margin: 8px 0;
+                width: 80%;
+                justify-content: center;
+            }
+
+            .chart-container {
+                height: 400px;
+            }
+
+            header h1 {
+                font-size: 2rem;
+            }
+        }
+    </style>
+</head>
+<body>
+    <!--  页面主体内容容器  -->
+    <div class="container">
+        <!-- 页面头部区域 -->
+        <header>
+            <h1>电影数据统计与可视化分析平台</h1>
+            <p>深入挖掘电影数据，发现行业趋势与观众偏好！</p>
+        </header>
+
+        <!-- 主导航菜单 -->
+        <nav>
+            <a href="/"><i class="fas fa-home"></i> 首页</a>
+            <a href="/update"><i class="fas fa-sync-alt"></i> 更新数据</a>
+        </nav>
+
+        <!-- 电影类型分布图区域 -->
+        <div class="grid-item">
+            <h2>电影类型分布图</h2>
+            <div class="chart-container" id="genrePie"></div>
+        </div>
+
+        <!-- 评分趋势图区域 -->
+        <div class="grid-item">
+            <h2>历年平均评分趋势图</h2>
+            <div class="chart-container" id="ratingLine"></div>
+        </div>
+
+        <!-- 产量趋势图区域 -->
+        <div class="grid-item">
+            <h2>历年电影产量趋势图</h2>
+            <div class="chart-container" id="productionLine"></div>
+        </div>
+
+        <!-- 时长分布图区域 -->
+        <div class="grid-item">
+            <h2>电影时长分布图</h2>
+            <div class="chart-container" id="durationPie"></div>
+        </div>
+
+        <!-- 拍摄国家/地区分布图区域 -->
+        <div class="grid-item">
+            <h2>制片国家/地区图</h2>
+            <div class="chart-container" id="countryBar"></div>
+        </div>
+
+        <!-- 导演作品统计图区域 -->
+        <div class="grid-item">
+            <h2>导演作品数量TOP10图</h2>
+            <div class="chart-container" id="directorBar"></div>
+        </div>
+
+        <!-- 演员参演统计图区域 -->
+        <div class="grid-item">
+            <h2>演员参演次数TOP10图</h2>
+            <div class="chart-container" id="actorBar"></div>
+        </div>
+
+        <!-- 词云分析区域 -->
+        <div class="wordcloud-section">
+            <h2>电影热评词云图</h2>
+            <!-- 电影选择器 -->
+            <div class="movie-selector">
+                <div class="selector-label">选择电影生成专属热评词云：</div>
+                <select id="movie-select">
+                    <option value="">-- 请选择一部电影 --</option>
+                    <!-- 动态生成电影选项列表 -->
+                    {% for movie in top_movies %}
+                    <option value="{{ movie.id }}">{{ movie.title }} ({{ movie.year }}) ⭐{{ movie.rating }}</option>
+                    {% endfor %}
+                </select>
+            </div>
+
+            <!-- 词云展示容器 -->
+            <div class="wc-container" id="wc-container">
+                <!-- 无数据时的提示信息 -->
+                {% if top_movies|length == 0 %}
+                <div class="placeholder">
+                    <h3><i class="fas fa-exclamation-triangle"></i> 未找到可分析的电影</h3>
+                    <p>请先访问 <a href="/update">/update</a> 爬取电影数据</p>
+                </div>
+                {% else %}
+                <!-- 默认提示信息 -->
+                <div class="placeholder">
+                    <h3><i class="fas fa-info-circle"></i> 词云生成说明</h3>
+                    <p>从上方下拉菜单选择一部电影</p>
+                    <p>系统将基于该电影的观众热评生成专属词云</p>
+                </div>
+                {% endif %}
+            </div>
+        </div>
+
+        <!-- 页面页脚 -->
+        <footer>
+            <p>© 2025 电影数据统计与可视化分析平台 | 数据来源于公开资源</p>
+        </footer>
+    </div>
+
+<script>
+// 初始化所有图表
+const charts = [ // 图表容器ID
+    'genrePie', 'ratingLine', 'productionLine', 'durationPie',
+    'countryBar', 'directorBar', 'actorBar'
+];
+charts.forEach(id => {
+    if (document.getElementById(id)) {
+        // 初始化图表实例并挂载到window对象
+        window[id] = echarts.init(document.getElementById(id));
+    }
+});
+
+// 电影类型分布图
+genrePie.setOption({
+    title: {
+        text: '电影类型分布',
+        left: 'center',
+        textStyle: {
+            fontSize: 20,
+            fontWeight: 'bold'
+        }
+    },
+    tooltip: {
+        trigger: 'item', // 数据项触发提示框
+        formatter: '{b}: <br/>{c} 部电影 ({d}%)' // 自定义提示框内容格式
+    },
+    legend: {
+        type: 'scroll', // 可滚动的图例
+        orient: 'vertical', // 垂直排列
+        right: 10,
+        top: '20%',
+        bottom: '20%',
+        // 从后端获取类型名称数据
+        data: {{ genre_data | safe }}.map(item => item.name),
+        formatter: function(name) {
+            // 图例格式化
+            const item = {{ genre_data | safe }}.find(d => d.name === name);
+            return name + ' ' + item.value + '部 (' + (item.value / {{ genre_data | safe }}.reduce((sum, cur) => sum + cur.value, 0) * 100).toFixed(1) + '%)';
+        }
+    },
+    series: [{
+        name: '电影类型',
+        type: 'pie', // 饼图
+        center: ['38%', '50%'], // 饼图中心
+        radius: ['25%', '70%'], // 饼图小内径和外径
+        avoidLabelOverlap: false,
+        itemStyle: {
+            borderRadius: 4,
+            borderColor: '#fff',
+            borderWidth: 2
+        },
+        // 标签样式
+        label: {
+            show: true,
+            position: 'outside', // 标签显示在外部
+            formatter: '{b|{b}}\n{d|{d}%}',
+            rich: { // 富文本样式
+                b: {
+                    fontSize: 12,
+                    fontWeight: 'bold',
+                    color: '#333',
+                    padding: [0, 0, 5, 0]
+                },
+                d: {
+                    fontSize: 11,
+                    color: '#666'
+                }
+            },
+            distanceToLabelLine: 5
+        },
+        // 引导线样式
+        labelLine: {
+            show: true,
+            length: 15,
+            length2: 25,
+            smooth: true,
+            minTurnAngle: 30
+        },
+        // 高亮样式
+        emphasis: {
+            itemStyle: {
+                shadowBlur: 10,
+                shadowOffsetX: 0,
+                shadowColor: 'rgba(0, 0, 0, 0.5)'
+            },
+            label: {
+                show: true,
+                fontSize: '14',
+                fontWeight: 'bold',
+                formatter: '{b|{b}}\n{d|{d}%}',
+                rich: {
+                    b: {
+                        fontSize: 14,
+                        fontWeight: 'bold',
+                        color: '#333',
+                        padding: [0, 0, 5, 0]
+                    },
+                    d: {
+                        fontSize: 13,
+                        color: '#666'
+                    }
+                }
+            }
+        },
+        // 按值排序，小占比类型放在最后
+        data: {{ genre_data | safe }}.sort(function(a, b) {
+            return a.value - b.value;
+        })
+    }]
+});
+
+// 历年平均评分趋势图
+ratingLine.setOption({
+    title: { text: '历年平均评分趋势', left: 'center' },
+    tooltip: { trigger: 'axis' }, // 坐标轴触发提示
+    xAxis: {
+        type: 'category', // 类目轴
+        data: {{ rating_years | safe }}, // 从后端获取评分年份数据
+        axisLabel: {
+            rotate: 45, // 标签旋转45度避免年份重叠
+            formatter: function(value) {
+                // 每3年显示一个标签
+                return value % 3 === 0 ? value : '';
+            }
+        }
+    },
+    yAxis: {
+        type: 'value',
+        name: '评分',
+        min: 8.0,
+        max: 9.5
+    },
+    series: [{
+        data: {{ rating_scores | safe }}, // 从后端获取评分数据
+        type: 'line',
+        smooth: true,
+        itemStyle: { color: '#e74c3c' },
+        areaStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: 'rgba(231, 76, 60, 0.5)' },
+                { offset: 1, color: 'rgba(231, 76, 60, 0.1)' }
+            ])
+        }
+    }]
+});
+
+// 历年电影产量趋势图
+productionLine.setOption({
+    title: { text: '历年电影产量', left: 'center' },
+    tooltip: { trigger: 'axis' },
+    xAxis: {
+        type: 'category', // 类目轴
+        data: {{ prod_years | safe }}, // 从后端获取拍摄年份数据
+        axisLabel: {
+            rotate: 45, // 标签旋转45度避免年份重叠
+            formatter: function(value) {
+                // 每5年显示一个标签
+                return value % 5 === 0 ? value : '';
+            }
+        }
+    },
+    yAxis: { type: 'value', name: '数量' },
+    series: [{
+        data: {{ prod_counts | safe }},// 从后端获取产量数据
+        type: 'line',
+        smooth: true,
+        areaStyle: {},
+        lineStyle: {
+            color: '#2ecc71',
+            width: 3
+        }
+    }]
+});
+
+// 电影时长分布图
+durationPie.setOption({
+    title: { text: '电影时长分布', left: 'center' },
+    tooltip: { trigger: 'item' },
+    series: [{
+        type: 'pie', // 环形图
+        data: {{ duration_data | safe }}, // 从后端获取时长数据
+        radius: ['40%', '70%'],
+        avoidLabelOverlap: false,
+        label: {
+            show: true,
+            formatter: '{b}: {d}%'
+        },
+        emphasis: {
+            itemStyle: {
+                shadowBlur: 10,
+                shadowOffsetX: 0,
+                shadowColor: 'rgba(0, 0, 0, 0.5)'
+            }
+        },
+        itemStyle: {
+            borderRadius: 4
+        }
+    }]
+});
+
+// 制片国家/地区柱状图
+countryBar.setOption({
+    title: { text: '制片国家/地区TOP10', left: 'center' },
+    tooltip: {
+        trigger: 'axis', // 坐标轴触发提示框
+        formatter: function(params) { // 自定义提示框内容格式
+            return '<div style="padding: 5px;">' +
+                   '<strong>' + params[0].name + '</strong><br/>' +
+                   '进入Top250电影数量: <strong>' + params[0].value + '</strong> 部' +
+                   '</div>';
+        },
+        backgroundColor: 'rgba(50, 0, 0, 0.7)',
+        borderColor: '#333',
+        textStyle: {
+            color: '#fff'
+        }
+    },
+    xAxis: {
+        type: 'category', // 类目轴
+        data: {{ country_names | safe }},// 从后端获取国家/地区名称数据
+        axisLabel: {
+            rotate: 45,
+            margin: 20,
+            formatter: function(value) {
+                // 如果名字太长，超过8字符显示省略号
+                if (value.length > 8) {
+                    return value.substring(0, 8) + '...';
+                }
+                return value;
+            }
+        }
+    },
+    yAxis: {
+        type: 'value',
+        name: '电影数量',
+        axisLabel: {
+            formatter: '{value} 部'
+        }
+    },
+    series: [{
+        data: {{ country_vals | safe }}, // 从后端获取国家/地区电影数量数据
+        type: 'bar', //柱形图
+        itemStyle: {
+            color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                { offset: 0, color: '#9b59b6' },
+                { offset: 1, color: '#8e44ad' }
+            ]),
+            // 鼠标悬停效果
+            emphasis: {
+                color: new echarts.graphic.LinearGradient(0, 0, 0, 1, [
+                    { offset: 0, color: '#e74c3c' },
+                    { offset: 1, color: '#c0392b' }
+                ]),
+                barBorderWidth: 1,
+                barBorderColor: '#fff'
+            }
+        },
+        barWidth: '60%',
+        label: {
+            show: true,
+            position: 'top',
+            formatter: '{c} 部',
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            padding: [2, 4],
+            borderRadius: 2
+        }
+    }]
+});
+
+// 导演作品数量TOP10图
+directorBar.setOption({
+    title: { text: '导演作品数量TOP10', left: 'center' },
+    tooltip: {
+        trigger: 'axis',
+        formatter: function(params) {
+            return '<div style="padding: 5px;">' +
+                   '<strong>' + params[0].name + '</strong><br/>' +
+                   '进入Top250电影数量: <strong>' + params[0].value + '</strong> 部' +
+                   '</div>';
+        },
+        backgroundColor: 'rgba(50, 50, 50, 0.7)',
+        borderColor: '#333',
+        textStyle: {
+            color: '#fff'
+        }
+    },
+    grid: {
+        left: '8%',
+        right: '12%',
+        bottom: '10%',
+        top: '15%',
+        containLabel: true
+    },
+    xAxis: {
+        type: 'value',
+        name: '作品数量',
+        axisLabel: {
+            formatter: '{value} 部'
+        }
+    },
+    yAxis: {
+        type: 'category', //类目轴
+        data: {{ dir_names | safe }}, // 从后端获取导演姓名数据
+        axisLabel: {
+            // 排名第一的导演名字加粗标红
+            formatter: function(value, index) {
+                if (index === 0) {
+                    return '{highl|' + value + '}'; // 使用富文本样式
+                }
+                return value;
+            },
+            rich: {
+                highl: {
+                    fontWeight: 'bold',
+                    color: '#e74c3c'
+                }
+            }
+        }
+    },
+    series: [{
+        name: '作品数量',
+        type: 'bar',
+        data: {{ dir_counts | safe }}, // 从后端获取导演作品数量
+        label: {
+            show: true,
+            position: 'right',
+            formatter: '{c} 部',
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            padding: [2, 4],
+            borderRadius: 2
+        },
+        itemStyle: {
+            color: function(params) {
+                const maxCount = Math.max(...{{ dir_counts | safe }});
+                const ratio = params.value / maxCount;
+                return new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                    { offset: 0, color: '#f1c40f' },
+                    { offset: ratio, color: '#e67e22' },
+                    { offset: 1, color: '#c0392b' }
+                ]);
+            },
+            // 鼠标悬停效果
+            emphasis: {
+                color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                    { offset: 0, color: '#f1c40f' },
+                    { offset: 1, color: '#e74c3c' }
+                ]),
+                barBorderWidth: 1,
+                barBorderColor: '#fff'
+            }
+        },
+        barWidth: '60%'
+    }]
+});
+
+// 演员参演次数TOP10图
+actorBar.setOption({
+    title: {
+        text: '演员参演次数TOP10',
+        left: 'center'
+    },
+    tooltip: {
+        trigger: 'axis',
+        axisPointer: {
+            type: 'shadow'
+        },
+        formatter: function(params) {
+            return '<div style="padding: 5px;">' +
+                   '<strong>' + params[0].name + '</strong><br/>' +
+                   '参演电影数量: <strong>' + params[0].value + '</strong> 部' +
+                   '</div>';
+        },
+        backgroundColor: 'rgba(50, 50, 50, 0.7)',
+        borderColor: '#333',
+        textStyle: {
+            color: '#fff'
+        }
+    },
+    grid: {
+        left: '8%',
+        right: '12%',
+        bottom: '10%',
+        top: '15%',
+        containLabel: true
+    },
+    xAxis: {
+        type: 'value',
+        name: '参演次数',
+        axisLabel: {
+            formatter: '{value} 部'
+        }
+    },
+    yAxis: {
+        type: 'category',
+        data: {{ actor_names | safe }}, // 从后端获取演员姓名数据
+        axisLabel: {
+            // 排名第一的演员名字加粗标红
+            formatter: function(value, index) {
+                if (index === 0) {
+                    return '{highl|' + value + '}';
+                }
+                return value;
+            },
+            rich: {
+                highl: {
+                    fontWeight: 'bold',
+                    color: '#e74c3c'
+                }
+            }
+        }
+    },
+    series: [{
+        name: '参演次数',
+        type: 'bar',
+        data: {{ actor_freq | safe }},
+        label: {
+            show: true,
+            position: 'right',
+            formatter: '{c} 部',
+            backgroundColor: 'rgba(255, 255, 255, 0.7)',
+            padding: [2, 4],
+            borderRadius: 2
+        },
+        itemStyle: {
+            color: function(params) {
+                var colorList = [
+                    '#3498db', '#2ecc71', '#f1c40f', '#e67e22', '#e74c3c',
+                    '#9b59b6', '#1abc9c', '#34495e', '#7f8c8d', '#95a5a6'
+                ];
+                return colorList[params.dataIndex];
+            },
+            // 鼠标悬停效果
+            emphasis: {
+                color: new echarts.graphic.LinearGradient(0, 0, 1, 0, [
+                    { offset: 0, color: '#3498db' },
+                    { offset: 1, color: '#2980b9' }
+                ]),
+                barBorderWidth: 1,
+                barBorderColor: '#fff'
+            }
+        }
+    }]
+});
+
+// 电影选择器功能
+document.getElementById('movie-select').addEventListener('change', function() {
+    // 获取选中的电影ID和词云容器
+    const movieId = this.value;
+    const container = document.getElementById('wc-container');
+
+    // 处理空选择情况
+    if (!movieId) {
+        // 用户未选择时提示用户进行选择
+        container.innerHTML = `
+            <div class="placeholder">
+                <h3><i class="fas fa-info-circle"></i> 词云生成说明</h3>
+                <p>从上方下拉菜单选择一部电影</p>
+                <p>系统将基于该电影的观众热评生成专属词云</p>
+            </div>
+        `;
+        return;
+    }
+
+    // 显示加载状态，提升用户体验
+    container.innerHTML = `
+        <div class="loading">
+            <p><i class="fas fa-spinner fa-spin"></i> 正在生成词云... 请稍候</p>
+            <p style="font-size: 12px; color: #7f8c8d;">(首次生成可能需要几秒钟，请耐心等待)</p>
+        </div>
+    `;
+
+    // 发起AJAX请求获取词云数据
+    fetch(`/wordcloud/${movieId}`)
+        .then(response => {
+            // 检查HTTP响应状态
+            if (!response.ok) {
+                throw new Error('网络响应异常');
+            }
+            return response.json(); // 解析JSON响应
+        })
+        .then(data => {
+            // 处理服务器返回的错误信息
+            if (data.error) {
+                container.innerHTML = `
+                    <div class="placeholder" style="border-color: #e74c3c;">
+                        <h3 style="color: #e74c3c;"><i class="fas fa-exclamation-triangle"></i> 生成失败</h3>
+                        <p>${data.error}</p>
+                        <p style="font-size: 14px; color: #7f8c8d;">请选择其他电影</p>
+                    </div>
+                `;
+                return;
+            }
+
+            // 成功获取数据，渲染词云结果
+            container.innerHTML = `
+                <h3>「${data.title}」观众热评关键词分析</h3>
+                <img src="${data.image_url}" class="wc-image" alt="词云图">
+                <div class="wc-info">
+                    基于 ${data.comment_length} 字热评，提取 ${data.word_count} 个关键词
+                </div>
+            `;
+        })
+        // 网络错误或请求失败处理
+        .catch(error => {
+            console.error('词云请求失败:', error);
+            container.innerHTML = `
+                <div class="placeholder" style="border-color: #e74c3c;">
+                    <h3 style="color: #e74c3c;"><i class="fas fa-exclamation-triangle"></i> 请求失败</h3>
+                    <p>无法连接到服务器或发生错误</p>
+                    <p style="font-size: 14px; color: #7f8c8d;">请检查网络或稍后重试</p>
+                </div>
+            `;
+        });
+});
+</script>
+</body>
+</html>
